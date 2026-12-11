@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-neon: var(--neon);
+}
+
+:root {
+  --radius: 1rem;
+  --background: oklch(14% 0.014 250);
+  --foreground: oklch(98% 0 0);
+  --card: oklch(18% 0.018 250);
+  --card-foreground: oklch(98% 0 0);
+  --secondary: oklch(22% 0.02 250);
+  --secondary-foreground: oklch(98% 0 0);
+  --muted: oklch(24% 0.02 250);
+  --muted-foreground: oklch(68% 0.015 250);
+  --border: oklch(28% 0.025 250);
+  --panel: oklch(17% 0.018 250);
+  --neon: oklch(72% 0.18 245);
+  --shadow-neon: 0 0 24px color-mix(in oklab, var(--neon) 35%, transparent);
+  --shadow-neon-soft: 0 0 12px color-mix(in oklab, var(--neon) 20%, transparent);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    background-image: radial-gradient(
+      70% 45% at 50% 0%,
+      color-mix(in oklab, var(--neon) 12%, transparent),
+      transparent 70%
+    );
+    background-attachment: fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+@keyframes breathe {
+  0%, 100% {
+    box-shadow: 0 0 18px color-mix(in oklab, var(--neon) 30%, transparent);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 42px color-mix(in oklab, var(--neon) 55%, transparent);
+    transform: scale(1.06);
+  }
+}
+
+@keyframes sheen-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  20% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes glow-pulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.12);
+  }
+}
+
+.sheen {
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, oklab(100% 0 0 / 0.16), transparent);
+  width: 42%;
+  animation: 3.6s ease-in-out infinite sheen-sweep;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.luxe-hairline-top {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--neon) 60%, transparent),
+    transparent
+  );
+  inset-inline: 12%;
+  height: 1px;
+  position: absolute;
+  top: 0;
+}
+
+.luxe-card {
+  border: 1px solid color-mix(in oklab, var(--neon) 14%, var(--border));
+  background: color-mix(in oklab, var(--card) 58%, transparent);
+  position: relative;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 1px oklab(100% 0 0 / 0.06),
+    0 18px 40px -24px oklch(0% 0 0 / 0.9);
+}
+
+.glass-panel {
+  background: color-mix(in oklab, var(--panel) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid color-mix(in oklab, var(--neon) 30%, transparent);
+}
+
+.btn-white {
+  color: oklch(14% 0.005 285);
+  background: linear-gradient(135deg, oklch(100% 0 0), oklch(90% 0 0));
+  border-radius: 0.9rem;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  font-weight: 800;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease;
+  display: flex;
+  cursor: pointer;
+  box-shadow: 0 10px 26px -14px oklch(100% 0 0 / 0.5);
+}
+
+.btn-white:hover {
+  filter: brightness(1.04);
+}
+
+.btn-white:active {
+  transform: scale(0.985);
+}
+
+.btn-white-outline {
+  color: oklch(100% 0 0);
+  background: oklab(100% 0 0 / 0.08);
+  border: 1px solid oklab(100% 0 0 / 0.55);
+  border-radius: 0.9rem;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  font-weight: 800;
+  transition: background 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  cursor: pointer;
+}
+
+.btn-white-outline:hover {
+  background: oklab(100% 0 0 / 0.14);
+}
+
+.btn-white-outline:active {
+  transform: scale(0.985);
+}
+
+.range-luxe {
+  appearance: none;
+  background: linear-gradient(
+    90deg,
+    var(--neon),
+    color-mix(in oklab, var(--neon) 22%, transparent)
+  );
+  border-radius: 999px;
+  height: 6px;
+  outline: none;
+}
+
+.range-luxe::-webkit-slider-thumb {
+  appearance: none;
+  border: 3px solid var(--neon);
+  width: 22px;
+  height: 22px;
+  box-shadow: 0 0 14px color-mix(in oklab, var(--neon) 60%, transparent);
+  background: oklch(100% 0 0);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.range-luxe::-moz-range-thumb {
+  border: 3px solid var(--neon);
+  cursor: pointer;
+  background: oklch(100% 0 0);
+  border-radius: 999px;
+  width: 22px;
+  height: 22px;
+}
+
+.glow-pulse {
+  animation: 3.4s ease-in-out infinite glow-pulse;
+}
+
+.orbit-ring {
+  animation: 7s linear infinite orbit-spin;
+}
+
+.grid-veil {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--neon) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--neon) 8%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(70% 55% at 50% 30%, #000, transparent 75%);
+  mask-image: radial-gradient(70% 55% at 50% 30%, #000, transparent 75%);
+}
+
+.neon-text {
+  color: var(--neon);
+  text-shadow: 0 0 18px color-mix(in oklab, var(--neon) 45%, transparent);
+}
+
+.neon-glow {
+  box-shadow: var(--shadow-neon);
+}
+
+.step-chip {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--neon);
+  background: color-mix(in oklab, var(--neon) 12%, transparent);
+  border: 1px solid var(--neon);
+  border-radius: 999px;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: grid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheen,
+  .glow-pulse,
+  .orbit-ring {
+    animation: none !important;
+  }
+}
