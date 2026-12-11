@@ -1,13 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Lock, Plane, Radio, SlidersHorizontal } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Lock, Plane, Radio } from 'lucide-react';
 import {
   fetchCrashState,
-  sendCrashOverride,
   type CrashCurrentData,
   type CrashPhase,
 } from '@/src/services/crashFirebase';
-import { useToast } from '../ToastProvider';
-import { GameActionButtons, GameShell } from './GameShell';
+import { GameShell } from './GameShell';
 
 const VIEW_W = 380;
 const VIEW_H = 210;
@@ -59,7 +57,6 @@ export function CrashGame({
   userId: string;
   onBack: () => void;
 }) {
-  const [syncActive, setSyncActive] = useState(true);
   const [dbClosed, setDbClosed] = useState(false);
   const [closedMessage, setClosedMessage] = useState('');
   const [connectionError, setConnectionError] = useState(false);
@@ -67,12 +64,7 @@ export function CrashGame({
   const [liveRound, setLiveRound] = useState<number | null>(null);
   const [livePhase, setLivePhase] = useState<CrashPhase | null>(null);
   const [lockedPrediction, setLockedPrediction] = useState<LockedPrediction | null>(null);
-
   const [progress, setProgress] = useState(0);
-  const [showOverridePanel, setShowOverridePanel] = useState(false);
-  const [overrideRound, setOverrideRound] = useState('');
-  const [overridePoint, setOverridePoint] = useState('');
-  const [sendingOverride, setSendingOverride] = useState(false);
 
   // Strict synchronization refs
   const lastShownRoundRef = useRef<number | null>(null);
@@ -80,8 +72,6 @@ export function CrashGame({
   const latestCurrentRef = useRef<CrashCurrentData | null>(null);
   const inFlightRef = useRef(false);
   const rafRef = useRef<number | null>(null);
-
-  const { showToast } = useToast();
 
   const pollOnce = useCallback(async (signal?: AbortSignal) => {
     if (inFlightRef.current) return;
@@ -134,7 +124,7 @@ export function CrashGame({
         });
         setProgress(0);
       } else if (data.phase !== 'waiting' && lastShownRoundRef.current === null) {
-        // User started mid-round: lock out current round and wait strictly for next round's waiting phase
+        // Joined mid-round: lock out current round and wait strictly for next round's waiting phase
         observedBusyRoundRef.current = data.roundNumber;
       }
     } catch (err) {
@@ -146,10 +136,8 @@ export function CrashGame({
     }
   }, []);
 
-  // Live 300ms Firebase REST polling when syncActive is enabled
+  // Automatic live 300ms Firebase REST polling
   useEffect(() => {
-    if (!syncActive) return;
-
     const controller = new AbortController();
     pollOnce(controller.signal);
 
@@ -161,7 +149,7 @@ export function CrashGame({
       controller.abort();
       clearInterval(intervalId);
     };
-  }, [syncActive, pollOnce]);
+  }, [pollOnce]);
 
   // Smooth curve flight animation matching locked round phase
   useEffect(() => {
@@ -170,7 +158,7 @@ export function CrashGame({
       rafRef.current = null;
     }
 
-    if (!syncActive || dbClosed || !lockedPrediction || !liveRound || liveRound !== lockedPrediction.roundNumber) {
+    if (dbClosed || !lockedPrediction || !liveRound || liveRound !== lockedPrediction.roundNumber) {
       setProgress(0);
       return;
     }
@@ -188,7 +176,10 @@ export function CrashGame({
     if (livePhase === 'flight') {
       const flightStart = latestCurrentRef.current?.flightStartedAt ?? performance.now();
       const isEpoch = flightStart > 1_000_000_000_000;
-      const estimatedDurationMs = Math.max(1400, Math.min(8000, (lockedPrediction.crashPoint - 1) * 1600));
+      const estimatedDurationMs = Math.max(
+        1400,
+        Math.min(8000, (lockedPrediction.crashPoint - 1) * 1600)
+      );
 
       const step = () => {
         const elapsed = isEpoch ? Date.now() - flightStart : performance.now() - flightStart;
@@ -205,78 +196,22 @@ export function CrashGame({
         if (rafRef.current) cancelAnimationFrame(rafRef.current);
       };
     }
-  }, [syncActive, dbClosed, livePhase, liveRound, lockedPrediction]);
-
-  const handleStart = () => {
-    if (syncActive) {
-      pollOnce();
-      showToast('التحديث التلقائي متصل ومفعّل');
-      return;
-    }
-    lastShownRoundRef.current = null;
-    observedBusyRoundRef.current = null;
-    setLockedPrediction(null);
-    setProgress(0);
-    setSyncActive(true);
-    showToast('تم تفعيل الربط التلقائي بقاعدة البيانات');
-  };
-
-  const handleReset = () => {
-    setSyncActive(false);
-    lastShownRoundRef.current = null;
-    observedBusyRoundRef.current = null;
-    setLockedPrediction(null);
-    setLivePhase(null);
-    setLiveRound(null);
-    setProgress(0);
-    showToast('تمت إعادة البدء وإيقاف المزامنة');
-  };
-
-  const handleSendOverride = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (dbClosed) {
-      showToast('قاعدة البيانات مغلقة');
-      return;
-    }
-    const targetRound = Number.parseInt(overrideRound, 10);
-    const targetPoint = Number.parseFloat(overridePoint);
-    setSendingOverride(true);
-    try {
-      const res = await sendCrashOverride(targetRound, targetPoint, latestCurrentRef.current);
-      if (res.ok) {
-        showToast(`تم إرسال Override للجولة #${targetRound}`);
-        setOverrideRound('');
-        setOverridePoint('');
-      } else {
-        showToast(res.error ?? 'تعذر إرسال Override');
-      }
-    } finally {
-      setSendingOverride(false);
-    }
-  };
+  }, [dbClosed, livePhase, liveRound, lockedPrediction]);
 
   const tip = sampleBezier(progress);
   const hasLockedDisplay = !dbClosed && lockedPrediction !== null;
   const isWaitingNextRound =
-    syncActive && !dbClosed && lockedPrediction === null && livePhase !== null && livePhase !== 'waiting';
+    !dbClosed && lockedPrediction === null && livePhase !== null && livePhase !== 'waiting';
 
   return (
     <GameShell title="لعبة الطيارة" userId={userId} onBack={onBack}>
-      {/* Live database status bar */}
       <div className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-border bg-card/50 px-3.5 py-2.5 text-xs">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           {dbClosed ? (
             <>
               <Lock className="h-4 w-4 shrink-0 text-rose-400" />
               <span className="truncate font-bold text-rose-300">
                 {closedMessage || 'قاعدة البيانات مغلقة'}
-              </span>
-            </>
-          ) : !syncActive ? (
-            <>
-              <Radio className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate font-bold text-muted-foreground">
-                المزامنة متوقفة — اضغط بدأ للربط
               </span>
             </>
           ) : connectionError ? (
@@ -303,7 +238,6 @@ export function CrashGame({
         )}
       </div>
 
-      {/* Closed DB blocking notice OR Plane Trajectory Viewport */}
       {dbClosed ? (
         <div className="mt-4 flex h-[210px] flex-col items-center justify-center rounded-[25px] border border-rose-500/40 bg-rose-950/20 px-6 text-center">
           <Lock className="h-10 w-10 text-rose-400" />
@@ -422,61 +356,6 @@ export function CrashGame({
           </div>
         </div>
       )}
-
-      <GameActionButtons onStart={handleStart} onReset={handleReset} />
-
-      {/* Optional Override Control (strictly restricted to waiting or future rounds) */}
-      <div className="mt-5">
-        <button
-          type="button"
-          onClick={() => setShowOverridePanel((prev) => !prev)}
-          className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-card/40 px-4 py-2 text-xs font-bold text-muted-foreground transition-colors hover:border-neon/40 hover:text-foreground"
-        >
-          <SlidersHorizontal className="h-4 w-4 text-neon" />
-          <span>{showOverridePanel ? 'إخفاء توقع مخصص (Override)' : 'إرسال توقع مخصص (Override)'}</span>
-        </button>
-
-        {showOverridePanel && (
-          <form
-            onSubmit={handleSendOverride}
-            className="mt-3 space-y-3 rounded-2xl p-4 luxe-card"
-          >
-            <span className="luxe-hairline-top" />
-            <p className="text-[11px] text-muted-foreground">
-              يُقبل الإرسال فقط للجولة الحالية أثناء مرحلة الانتظار أو لجولة قادمة لم تبدأ بعد.
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <input
-                type="number"
-                min={1}
-                step={1}
-                required
-                value={overrideRound}
-                onChange={(e) => setOverrideRound(e.target.value)}
-                placeholder={liveRound ? `رقم الجولة (مثلاً ${liveRound + 1})` : 'رقم الجولة'}
-                className="h-11 rounded-xl border border-border bg-black/30 px-3 font-mono text-xs font-bold text-foreground outline-none focus:border-neon"
-              />
-              <input
-                type="number"
-                min={1}
-                step={0.01}
-                required
-                value={overridePoint}
-                onChange={(e) => setOverridePoint(e.target.value)}
-                placeholder="القيمة (مثلاً 2.50)"
-                className="h-11 rounded-xl border border-border bg-black/30 px-3 font-mono text-xs font-bold text-foreground outline-none focus:border-neon"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={sendingOverride || dbClosed}
-              className="btn-white h-11 text-sm disabled:opacity-50"
-            >
-              {sendingOverride ? 'جارٍ الإرسال...' : 'حفظ التوقع المخصص'}
-            </button>
-          </form>
-        )}
-      </div>
     </GameShell>
   );
 }

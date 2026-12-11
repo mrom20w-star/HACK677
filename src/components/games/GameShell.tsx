@@ -73,22 +73,3 @@ export function GameShell({
     </motion.div>
   );
 }
-
-export function GameActionButtons({
-  onStart,
-  onReset,
-}: {
-  onStart: () => void;
-  onReset: () => void;
-}) {
-  return (
-    <div className="mt-5 grid grid-cols-2 gap-3">
-      <button type="button" onClick={onStart} className="btn-white">
-        بدأ
-      </button>
-      <button type="button" onClick={onReset} className="btn-white-outline">
-        اعاده بدأ
-      </button>
-    </div>
-  );
-}
